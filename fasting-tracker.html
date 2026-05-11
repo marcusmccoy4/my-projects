@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fasting Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #f5f0e8;
+    --surface: #faf7f2;
+    --border: #ddd5c4;
+    --border-dark: #c4b89a;
+    --accent: #5c7a4e;
+    --accent-light: #e8f0e4;
+    --gold: #9a7c3a;
+    --gold-light: #f5edda;
+    --text: #2a2418;
+    --muted: #8a7d6a;
+    --danger: #8c4040;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    padding: 0 0 80px;
+    background-image:
+      radial-gradient(ellipse at 0% 0%, rgba(92,122,78,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse at 100% 100%, rgba(154,124,58,0.06) 0%, transparent 60%);
+  }
+
+  .nav {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .nav-tab {
+    flex: 1;
+    padding: 14px 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .nav-tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .page { display: none; padding: 24px 16px; max-width: 480px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  .page-header {
+    text-align: center;
+    padding: 20px 0 28px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+
+  .eyebrow {
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(32px, 8vw, 48px);
+    font-weight: 300;
+    color: var(--text);
+    line-height: 1.1;
+  }
+
+  h1 em { color: var(--accent); font-style: italic; }
+
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    padding-left: 2px;
+  }
+
+  .duration-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .duration-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 14px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .duration-btn:hover { border-color: var(--accent); }
+
+  .duration-btn.selected {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+
+  .duration-btn .dur-hours {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--text);
+    line-height: 1;
+    display: block;
+  }
+
+  .duration-btn.selected .dur-hours { color: var(--accent); }
+
+  .duration-btn .dur-label {
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    display: block;
+    margin-top: 4px;
+  }
+
+  .duration-btn .dur-tag {
+    font-size: 8px;
+    color: var(--accent);
+    margin-top: 6px;
+    display: block;
+  }
+
+  .timer-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 28px 20px;
+    text-align: center;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .timer-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.4;
+  }
+
+  .timer-label { font-size: 9px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 12px; }
+
+  .timer-display {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(52px, 14vw, 80px);
+    font-weight: 300;
+    color: var(--text);
+    letter-spacing: -2px;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .timer-display.complete { color: var(--gold); }
+
+  .progress-wrap {
+    background: var(--border);
+    border-radius: 2px;
+    height: 3px;
+    margin: 18px auto 0;
+    max-width: 280px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-light), var(--accent));
+    border-radius: 2px;
+    transition: width 1s linear;
+    min-width: 3px;
+  }
+
+  .progress-pct { font-size: 10px; color: var(--muted); margin-top: 8px; }
+
+  .fast-meta {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    background: none;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 12px 22px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn:hover { background: var(--accent); color: white; }
+  .btn.secondary { border-color: var(--border-dark); color: var(--muted); }
+  .btn.secondary:hover { background: none; border-color: var(--muted); color: var(--text); }
+  .btn.gold { border-color: var(--gold); color: var(--gold); }
+  .btn.gold:hover { background: var(--gold); color: white; }
+
+  .phase {
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    margin-bottom: 8px;
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .phase.active { border-color: var(--accent); }
+  .phase.done { opacity: 0.6; }
+
+  .phase-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 16px;
+    cursor: pointer;
+  }
+
+  .phase-num { font-size: 9px; color: var(--muted); min-width: 24px; padding-top: 2px; }
+  .phase.active .phase-num { color: var(--accent); }
+
+  .phase-info { flex: 1; }
+
+  .phase-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 17px;
+    font-weight: 400;
+    margin-bottom: 3px;
+  }
+
+  .phase-time { font-size: 9px; color: var(--muted); letter-spacing: 1px; }
+
+  .phase-badge {
+    font-size: 8px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .phase-badge.active-b { color: var(--accent); border-color: var(--accent); background: var(--accent-light); }
+  .phase-badge.done-b { color: var(--muted); border-color: var(--border); }
+
+  .phase-body {
+    display: none;
+    padding: 0 16px 16px 54px;
+  }
+
+  .phase.open .phase-body { display: block; }
+
+  .phase-desc {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.8;
+    margin-bottom: 12px;
+  }
+
+  .tips { list-style: none; }
+  .tips li {
+    font-size: 10px;
+    color: var(--muted);
+    padding: 4px 0 4px 14px;
+    position: relative;
+    line-height: 1.6;
+  }
+
+  .tips li::before { content: '\u2192'; position: absolute; left: 0; color: var(--accent); }
+
+  .encourage-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 24px 20px;
+    margin-bottom: 10px;
+  }
+
+  .encourage-card.highlight { border-color: var(--gold); background: var(--gold-light); }
+
+  .q-mark {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 52px;
+    color: var(--border-dark);
+    line-height: 0.5;
+    float: left;
+    margin-right: 10px;
+    margin-top: 14px;
+  }
+
+  .encourage-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    font-style: italic;
+    font-weight: 300;
+    line-height: 1.6;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+
+  .encourage-tag { font-size: 9px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+  .encourage-tag span { color: var(--accent); }
+
+  .water-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .water-count {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 52px;
+    font-weight: 300;
+    color: var(--text);
+    text-align: center;
+    margin: 10px 0 4px;
+  }
+
+  .water-goal { font-size: 10px; color: var(--muted); text-align: center; margin-bottom: 16px; }
+
+  .cup-grid { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 16px; }
+
+  .cup {
+    width: 34px; height: 34px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    opacity: 0.3;
+    filter: grayscale(1);
+  }
+
+  .cup.filled { opacity: 1; filter: none; border-color: #5c8cc4; background: rgba(92,140,196,0.1); }
+
+  .checklist-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+
+  .check-item:last-child { border-bottom: none; }
+
+  .check-box {
+    width: 16px; height: 16px;
+    border: 1px solid var(--border-dark);
+    border-radius: 2px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    color: var(--accent);
+    transition: all 0.2s;
+  }
+
+  .check-item.checked .check-box { border-color: var(--accent); background: var(--accent-light); }
+  .check-item.checked .check-label { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--muted); }
+  .check-label { font-size: 11px; color: var(--text); line-height: 1.4; }
+
+  .history-empty {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+    border: 1px dashed var(--border);
+    border-radius: 3px;
+  }
+
+  .history-entry {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 18px 20px;
+    margin-bottom: 10px;
+  }
+
+  .history-entry.completed { border-left: 3px solid var(--accent); }
+  .history-entry.incomplete { border-left: 3px solid var(--border-dark); opacity: 0.7; }
+
+  .history-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+
+  .history-dur {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 300;
+  }
+
+  .history-status {
+    font-size: 8px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+
+  .history-status.done { color: var(--accent); background: var(--accent-light); border: 1px solid var(--accent); }
+  .history-status.broke { color: var(--muted); background: var(--bg); border: 1px solid var(--border); }
+
+  .history-date { font-size: 9px; color: var(--muted); margin-bottom: 6px; }
+  .history-notes { font-size: 11px; color: var(--muted); line-height: 1.6; font-style: italic; margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
+
+  .notes-area {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 12px;
+    resize: vertical;
+    min-height: 80px;
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+
+  .notes-area:focus { outline: none; border-color: var(--accent); }
+  .notes-area::placeholder { color: var(--muted); }
+
+  .finish-banner {
+    display: none;
+    background: var(--gold-light);
+    border: 1px solid var(--gold);
+    border-radius: 3px;
+    padding: 32px 20px;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .finish-banner.show { display: block; }
+
+  .finish-banner h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--gold);
+    margin-bottom: 10px;
+  }
+
+  .finish-banner p { font-size: 11px; color: var(--muted); line-height: 1.7; max-width: 300px; margin: 0 auto; }
+
+  .goal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .goal-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .goal-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+
+  .goal-step.achieved { border-color: var(--accent); background: var(--accent-light); }
+  .goal-step.current { border-color: var(--gold); background: var(--gold-light); }
+
+  .goal-step-icon { font-size: 16px; }
+  .goal-step-text { flex: 1; }
+  .goal-step-name { font-size: 11px; color: var(--text); }
+  .goal-step-desc { font-size: 9px; color: var(--muted); letter-spacing: 1px; margin-top: 2px; }
+
+  .goal-step-badge {
+    font-size: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .goal-step.achieved .goal-step-badge { color: var(--accent); }
+  .goal-step.current .goal-step-badge { color: var(--gold); }
+
+  hr.divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+<button class="nav-tab active" onclick="showPage('timer')">Timer</button>
+<button class="nav-tab" onclick="showPage('plan')">Plan</button>
+<button class="nav-tab" onclick="showPage('encourage')">Words</button>
+<button class="nav-tab" onclick="showPage('log')">Log</button>
+</nav>
+
+<!-- ===== TIMER PAGE ===== -->
+<div class="page active" id="page-timer">
+<div class="page-header">
+<div class="eyebrow">Fasting Tracker</div>
+<h1>The <em>Fast</em></h1>
+</div>
+
+<div id="duration-selector">
+<div class="section-label">Choose Your Fast</div>
+<div class="duration-grid">
+<div class="duration-btn selected" onclick="selectDuration(16, this)">
+<span class="dur-hours">16</span>
+<span class="dur-label">Hours</span>
+<span class="dur-tag">Beginner</span>
+</div>
+<div class="duration-btn" onclick="selectDuration(24, this)">
+<span class="dur-hours">24</span>
+<span class="dur-label">Hours</span>
+<span class="dur-tag">Build Up</span>
+</div>
+<div class="duration-btn" onclick="selectDuration(36, this)">
+<span class="dur-hours">36</span>
+<span class="dur-label">Hours</span>
+<span class="dur-tag">Intermediate</span>
+</div>
+<div class="duration-btn" onclick="selectDuration(48, this)">
+<span class="dur-hours">48</span>
+<span class="dur-label">Hours</span>
+<span class="dur-tag">Advanced</span>
+</div>
+<div class="duration-btn" onclick="selectDuration(60, this)">
+<span class="dur-hours">60</span>
+<span class="dur-label">Hours</span>
+<span class="dur-tag">Extended</span>
+</div>
+<div class="duration-btn" onclick="selectDuration(72, this)">
+<span class="dur-hours">72</span>
+<span class="dur-label">Hours</span>
+<span class="dur-tag">Goal</span>
+</div>
+</div>
+</div>
+
+<div class="finish-banner" id="finishBanner">
+<h2>\u2726 Fast Complete</h2>
+<p>Well done. Break gently \u2014 bone broth, then soft food. Take a moment to reflect before you eat.</p>
+</div>
+
+<div class="timer-card">
+<div class="timer-label">Time Elapsed</div>
+<div class="timer-display" id="timerDisplay">00:00:00</div>
+<div class="fast-meta" id="fastMeta">16-hour fast selected</div>
+<div class="progress-wrap">
+<div class="progress-fill" id="progressFill" style="width:0%"></div>
+</div>
+<div class="progress-pct" id="progressPct">0% complete</div>
+</div>
+
+<div class="controls">
+<button class="btn" id="startBtn" onclick="startFast()">Begin Fast</button>
+<button class="btn secondary" id="breakBtn" onclick="breakFast()" style="display:none">Break Fast</button>
+<button class="btn secondary" id="resetBtn" onclick="resetFast()" style="display:none">Reset</button>
+</div>
+
+<div class="section-label">Water Log</div>
+<div class="water-card">
+<div class="water-count" id="cupCount">0</div>
+<div class="water-goal">cups today \u00b7 goal 8\u201310</div>
+<div class="cup-grid" id="cupGrid"></div>
+<div style="text-align:center;display:flex;gap:8px;justify-content:center">
+<button class="btn" onclick="addCup()">+ Cup</button>
+<button class="btn secondary" onclick="resetCups()">Reset</button>
+</div>
+</div>
+
+<div class="section-label">Daily Protocol</div>
+<div class="checklist-card">
+<div id="checklist"></div>
+<div style="text-align:center;margin-top:14px">
+<button class="btn secondary" onclick="resetChecks()">Reset Checklist</button>
+</div>
+</div>
+</div>
+
+<!-- ===== PLAN PAGE ===== -->
+<div class="page" id="page-plan">
+<div class="page-header">
+<div class="eyebrow">Your Roadmap</div>
+<h1>The <em>Journey</em></h1>
+</div>
+
+<div class="section-label">Progress Toward 72 Hours</div>
+<div class="goal-card" id="goalCard">
+<div class="goal-steps" id="goalSteps"></div>
+</div>
+
+<hr class="divider">
+
+<div class="section-label" id="phaseSectionLabel">Current Fast Phases</div>
+<div id="phasesContainer"></div>
+</div>
+
+<!-- ===== ENCOURAGEMENTS PAGE ===== -->
+<div class="page" id="page-encourage">
+<div class="page-header">
+<div class="eyebrow">For the Hard Moments</div>
+<h1>Hold <em>Fast</em></h1>
+</div>
+<div id="encourageContainer"></div>
+</div>
+
+<!-- ===== LOG PAGE ===== -->
+<div class="page" id="page-log">
+<div class="page-header">
+<div class="eyebrow">Your History</div>
+<h1>The <em>Record</em></h1>
+</div>
+
+<div class="section-label">Notes for This Fast</div>
+<div style="margin-bottom:20px">
+<textarea class="notes-area" id="currentNotes" placeholder="How are you feeling? What's this fast for? Reflections..."></textarea>
+<div style="text-align:right;margin-top:8px">
+<button class="btn" onclick="saveNotes()">Save Notes</button>
+</div>
+</div>
+
+<hr class="divider">
+
+<div class="section-label">Past Fasts</div>
+<div id="historyContainer"></div>
+<div style="text-align:center;margin-top:16px" id="clearHistoryWrap" style="display:none">
+<button class="btn secondary" onclick="clearHistory()">Clear History</button>
+</div>
+</div>
+
+<script>
+const STORAGE = {
+  start: 'ft_start',
+  duration: 'ft_duration',
+  cups: 'ft_cups',
+  checks: 'ft_checks',
+  history: 'ft_history',
+  notes: 'ft_notes',
+};
+
+let startTime = null;
+let selectedDuration = 16;
+let timerInterval = null;
+
+const PHASES = {
+  16: [
+    { title: 'Hours 0\u20136 \u2014 Settling In', start: 0, end: 6, desc: 'Blood sugar is stabilizing. Your body is finishing digestion. Hunger may come in waves \u2014 drink water and stay busy.', tips: ['Drink 12 oz of water right away','Black coffee or herbal tea is fine','Mild hunger is normal and will pass in 20\u201330 min'] },
+    { title: 'Hours 6\u201312 \u2014 Finding the Groove', start: 6, end: 12, desc: 'Glycogen stores are dropping. Your liver begins producing ketones. Energy may dip slightly \u2014 this is normal and temporary.', tips: ['Add a pinch of salt to your water','Light activity is helpful','This window is where mental clarity starts'] },
+    { title: 'Hours 12\u201316 \u2014 The Home Stretch', start: 12, end: 16, desc: 'You\'re officially in fat-burning mode. Ketones are your fuel. Many people feel surprisingly good here. Hold until your window.', tips: ['You\'re almost there \u2014 don\'t break early','Plan your first meal so you\'re not scrambling','Break gently: something light, not a feast'] },
+  ],
+  24: [
+    { title: 'Hours 0\u20138 \u2014 Foundation', start: 0, end: 8, desc: 'Digestion is wrapping up. Blood sugar stabilizes. Stay busy and hydrated.', tips: ['Water first thing','Coffee or herbal tea is fine','Hunger waves pass \u2014 don\'t chase them'] },
+    { title: 'Hours 8\u201316 \u2014 Transition', start: 8, end: 16, desc: 'Glycogen depleting, ketones rising. Energy may fluctuate. The mental side of fasting begins here.', tips: ['Electrolytes help \u2014 pinch of salt in water','Light movement is fine','Notice hunger without acting on it'] },
+    { title: 'Hours 16\u201324 \u2014 Deep Fast', start: 16, end: 24, desc: 'Full ketosis. Autophagy is underway. Many people feel mental clarity in this window. The finish line is close.', tips: ['Stay the course \u2014 hunger often fades here','Plan your break meal now','Break gently: broth or soft fruit first'] },
+  ],
+  36: [
+    { title: 'Hours 0\u201312 \u2014 Start', start: 0, end: 12, desc: 'Glucose burning, digestion complete. Hunger waves come and go.', tips: ['Hydrate consistently','Black coffee or herbal tea is fine','Mild hunger is normal'] },
+    { title: 'Hours 12\u201324 \u2014 Glucose Cliff', start: 12, end: 24, desc: 'Glycogen nearly gone. Ketone production ramping up. This is often the hardest window \u2014 headaches and fatigue are common.', tips: ['Electrolytes are essential here','Sleep is the best fast accelerator','Warm shower can ease headaches'] },
+    { title: 'Hours 24\u201336 \u2014 Clarity', start: 24, end: 36, desc: 'Full ketosis and autophagy. Many people experience real mental clarity and calm. You\'re running on fat. Trust the process.', tips: ['Hunger often decreases significantly here','Light walking is fine','Log how you feel \u2014 it\'s useful data'] },
+  ],
+  48: [
+    { title: 'Hours 0\u201312 \u2014 Foundation', start: 0, end: 12, desc: 'Stabilizing. Stay hydrated and occupied.', tips: ['Water early and often','Keep busy \u2014 idle time amplifies hunger'] },
+    { title: 'Hours 12\u201324 \u2014 The Cliff', start: 12, end: 24, desc: 'Hardest window for most people. Glycogen gone, ketones rising. Push through with electrolytes and sleep.', tips: ['Salt in water or electrolyte supplement','Sleep early if you can','Headaches are normal \u2014 they pass'] },
+    { title: 'Hours 24\u201336 \u2014 Ketosis', start: 24, end: 36, desc: 'Fat burning, autophagy, mental clarity. The hard part is behind you.', tips: ['Hunger fades for many people here','Light movement is fine','You\'re doing something most people never try'] },
+    { title: 'Hours 36\u201348 \u2014 Deep Water', start: 36, end: 48, desc: 'Deepest autophagy. Calm and focus. The finish is close.', tips: ['Plan your refeeding now','Break with broth, then soft food','Log your experience before you forget it'] },
+  ],
+  60: [
+    { title: 'Hours 0\u201312 \u2014 Start', start: 0, end: 12, desc: 'Foundation. Hydrate, stay busy.', tips: ['Water first','Coffee or tea is fine','Hunger passes'] },
+    { title: 'Hours 12\u201324 \u2014 Transition', start: 12, end: 24, desc: 'The hard window. Electrolytes and sleep are your tools.', tips: ['Salt in water','Sleep if you can','It gets easier after this'] },
+    { title: 'Hours 24\u201348 \u2014 Ketosis & Clarity', start: 24, end: 48, desc: 'Fat burning, autophagy, mental calm. You\'ve done the hard part.', tips: ['Hunger often fades here','Light movement is fine','You\'ve crossed the threshold most people never reach'] },
+    { title: 'Hours 48\u201360 \u2014 The Long Stretch', start: 48, end: 60, desc: 'Deep ketosis. GH elevated. Autophagy at peak. Finish strong.', tips: ['Plan your refeeding in advance','Break with broth or diluted juice','Log how you feel'] },
+  ],
+  72: [
+    { title: 'Hours 0\u201312 \u2014 Finding Your Ground', start: 0, end: 12, desc: 'Glucose stores depleting. Hunger waves are signals, not commands. Stay occupied.', tips: ['Drink 12\u201316 oz water first thing','Black coffee or herbal tea is fine','Mild hunger passes in 20\u201330 min'] },
+    { title: 'Hours 12\u201324 \u2014 The Glucose Cliff', start: 12, end: 24, desc: 'Glycogen nearly gone, ketones rising. Headaches and low energy are normal. Sleep is your best tool.', tips: ['Electrolytes \u2014 salt in water or supplement','Go to bed early','Warm shower can ease headaches'] },
+    { title: 'Hours 24\u201348 \u2014 Ketosis & Clarity', start: 24, end: 48, desc: 'Autophagy in full swing. Mental clarity often emerges around hour 30. Running on fat now.', tips: ['Light walking is fine','Hunger often fades here','Electrolytes remain important'] },
+    { title: 'Hours 48\u201372 \u2014 Deep Water', start: 48, end: 72, desc: 'Peak autophagy. Growth hormone elevated. Calm and focus. Finish line is in sight.', tips: ['Plan your refeeding now','Break with broth then soft food','Don\'t negotiate with yourself \u2014 finish it'] },
+  ],
+};
+
+const ENCOURAGEMENTS = [
+  { text: 'Hunger is a wave. It rises, peaks, and falls \u2014 every single time. You don\'t have to fight it. You just have to outlast it.', tag: 'Hours 8\u201314', highlight: false },
+  { text: 'The discomfort you feel right now is not your body failing. It\'s your body adapting. There is a profound difference. Stay with it.', tag: 'Hours 14\u201320', highlight: false },
+  { text: 'Fasting is one of the oldest human disciplines \u2014 practiced across centuries, cultures, and faiths. You are not doing something strange. You are doing something ancient.', tag: 'Any Time', highlight: true },
+  { text: 'You made it past the first hard stretch. Most people negotiate themselves out before they get here. You didn\'t.', tag: 'Hour 16\u201324', highlight: false },
+  { text: 'Every hour you complete is a small vote for the person you\'re becoming. You\'ve cast a lot of votes already. Keep going.', tag: 'Hours 24\u201336', highlight: false },
+  { text: 'That clarity you\'re noticing isn\'t a coincidence. Your body has quieted. Your mind can finally breathe. This is what discipline feels like from the inside.', tag: 'Hours 30\u201342', highlight: false },
+  { text: 'You are not your hunger. You are the one who watches the hunger and decides what to do with it. Today, you\'ve chosen intention.', tag: 'Any Hard Moment', highlight: true },
+  { text: 'The last stretch always feels the longest. It is also where the real growth happens. What you do when it\'s hard is who you actually are. Finish strong.', tag: 'Final Hours', highlight: false },
+];
+
+const CHECKLIST_ITEMS = [
+  'Drank water first thing this morning',
+  'Took electrolytes (salt in water or supplement)',
+  'Got outside or moved my body gently',
+  'Stayed off food content / cooking videos',
+  'Logged my water intake',
+  'Read an encouragement when it got hard',
+  'No food today',
+  'Took a moment to reflect on why I\'m doing this',
+];
+
+const GOAL_STEPS = [
+  { hours: 16, label: '16 Hours', desc: 'First fast \u2014 beginner' },
+  { hours: 24, label: '24 Hours', desc: 'One full day' },
+  { hours: 36, label: '36 Hours', desc: 'Overnight + a day' },
+  { hours: 48, label: '48 Hours', desc: 'Two full days' },
+  { hours: 60, label: '60 Hours', desc: 'Extended fast' },
+  { hours: 72, label: '72 Hours', desc: 'The goal' },
+];
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'plan') renderPlan();
+  if (id === 'log') renderLog();
+}
+
+function selectDuration(hours, el) {
+  if (startTime) return;
+  selectedDuration = hours;
+  document.querySelectorAll('.duration-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  localStorage.setItem(STORAGE.duration, hours);
+  updateFastMeta();
+  renderEncouragements();
+}
+
+function updateFastMeta() {
+  const meta = document.getElementById('fastMeta');
+  if (!startTime) {
+    meta.textContent = selectedDuration + '-hour fast selected';
+  } else {
+    const end = new Date(startTime + selectedDuration * 3600000);
+    meta.textContent = 'Ends ' + end.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}) + ' at ' + end.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+  }
+}
+
+function startFast() {
+  startTime = Date.now();
+  localStorage.setItem(STORAGE.start, startTime);
+  localStorage.setItem(STORAGE.duration, selectedDuration);
+  document.getElementById('startBtn').style.display = 'none';
+  document.getElementById('breakBtn').style.display = 'inline-block';
+  document.getElementById('resetBtn').style.display = 'inline-block';
+  document.getElementById('duration-selector').style.opacity = '0.5';
+  document.getElementById('duration-selector').style.pointerEvents = 'none';
+  timerInterval = setInterval(updateTimer, 1000);
+  updateTimer();
+  updateFastMeta();
+}
+
+function formatElapsed(ms) {
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+function updateTimer() {
+  if (!startTime) return;
+  const elapsed = Date.now() - startTime;
+  const total = selectedDuration * 3600000;
+  const pct = Math.min((elapsed / total) * 100, 100);
+
+  document.getElementById('timerDisplay').textContent = formatElapsed(elapsed);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct.toFixed(1) + '% complete';
+
+  if (elapsed >= total) {
+    document.getElementById('timerDisplay').classList.add('complete');
+    document.getElementById('finishBanner').classList.add('show');
+    clearInterval(timerInterval);
+    saveToHistory(true);
+  }
+}
+
+function breakFast() {
+  if (!confirm('Break your fast and save to history?')) return;
+  const elapsed = Date.now() - startTime;
+  const total = selectedDuration * 3600000;
+  const completed = elapsed >= total;
+  saveToHistory(completed);
+  resetFast(true);
+}
+
+function resetFast(skipConfirm) {
+  if (!skipConfirm && !confirm('Reset the timer?')) return;
+  clearInterval(timerInterval);
+  startTime = null;
+  localStorage.removeItem(STORAGE.start);
+  document.getElementById('timerDisplay').textContent = '00:00:00';
+  document.getElementById('timerDisplay').classList.remove('complete');
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('progressPct').textContent = '0% complete';
+  document.getElementById('fastMeta').textContent = selectedDuration + '-hour fast selected';
+  document.getElementById('startBtn').style.display = 'inline-block';
+  document.getElementById('breakBtn').style.display = 'none';
+  document.getElementById('resetBtn').style.display = 'none';
+  document.getElementById('finishBanner').classList.remove('show');
+  document.getElementById('duration-selector').style.opacity = '1';
+  document.getElementById('duration-selector').style.pointerEvents = 'auto';
+}
+
+function saveToHistory(completed) {
+  const history = JSON.parse(localStorage.getItem(STORAGE.history) || '[]');
+  const elapsed = startTime ? Date.now() - startTime : 0;
+  const notes = document.getElementById('currentNotes')?.value || '';
+  history.unshift({
+    date: new Date(startTime).toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'}),
+    duration: selectedDuration,
+    elapsed: Math.floor(elapsed / 3600000),
+    completed,
+    notes,
+  });
+  localStorage.setItem(STORAGE.history, JSON.stringify(history));
+  localStorage.removeItem(STORAGE.notes);
+  if (document.getElementById('currentNotes')) document.getElementById('currentNotes').value = '';
+}
+
+function saveNotes() {
+  const notes = document.getElementById('currentNotes').value;
+  localStorage.setItem(STORAGE.notes, notes);
+  const btn = event.target;
+  btn.textContent = 'Saved \u2713';
+  setTimeout(() => btn.textContent = 'Save Notes', 1500);
+}
+
+function renderLog() {
+  const savedNotes = localStorage.getItem(STORAGE.notes) || '';
+  if (document.getElementById('currentNotes')) {
+    document.getElementById('currentNotes').value = savedNotes;
+  }
+
+  const history = JSON.parse(localStorage.getItem(STORAGE.history) || '[]');
+  const container = document.getElementById('historyContainer');
+
+  if (history.length === 0) {
+    container.innerHTML = '<div class="history-empty">No fasts logged yet.<br>Complete or break a fast to see it here.</div>';
+    return;
+  }
+
+  container.innerHTML = history.map((h, i) => `
+    <div class="history-entry ${h.completed ? 'completed' : 'incomplete'}">
+      <div class="history-top">
+        <div class="history-dur">${h.completed ? h.duration : h.elapsed}h ${h.completed ? 'completed' : 'of ' + h.duration + 'h'}</div>
+        <div class="history-status ${h.completed ? 'done' : 'broke'}">${h.completed ? 'Complete' : 'Broken'}</div>
+      </div>
+      <div class="history-date">${h.date}</div>
+      ${h.notes ? `<div class="history-notes">${h.notes}</div>` : ''}
+    </div>
+  `).join('');
+
+  document.getElementById('clearHistoryWrap').style.display = history.length > 0 ? 'block' : 'none';
+}
+
+function clearHistory() {
+  if (!confirm('Clear all fasting history?')) return;
+  localStorage.removeItem(STORAGE.history);
+  renderLog();
+}
+
+function renderPlan() {
+  const history = JSON.parse(localStorage.getItem(STORAGE.history) || '[]');
+  const completedHours = new Set(history.filter(h => h.completed).map(h => h.duration));
+  const maxCompleted = Math.max(0, ...completedHours);
+
+  const stepsEl = document.getElementById('goalSteps');
+  stepsEl.innerHTML = GOAL_STEPS.map(step => {
+    const achieved = completedHours.has(step.hours);
+    const isCurrent = !achieved && step.hours > maxCompleted && (maxCompleted === 0 ? step.hours === 16 : GOAL_STEPS.find(s => s.hours === maxCompleted) && GOAL_STEPS.indexOf(step) === GOAL_STEPS.findIndex(s => s.hours === maxCompleted) + 1);
+    const cls = achieved ? 'achieved' : isCurrent ? 'current' : '';
+    return `<div class="goal-step ${cls}">
+      <div class="goal-step-icon">${achieved ? '\u2726' : isCurrent ? '\u25ce' : '\u25cb'}</div>
+      <div class="goal-step-text">
+        <div class="goal-step-name">${step.label}</div>
+        <div class="goal-step-desc">${step.desc}</div>
+      </div>
+      <div class="goal-step-badge">${achieved ? 'Done' : isCurrent ? 'Next' : ''}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('phaseSectionLabel').textContent = selectedDuration + '-Hour Fast \u2014 Phases';
+  const phases = PHASES[selectedDuration] || PHASES[72];
+  const hours = startTime ? (Date.now() - startTime) / 3600000 : -1;
+
+  document.getElementById('phasesContainer').innerHTML = phases.map((p, i) => {
+    const done = hours >= p.end;
+    const active = hours >= p.start && hours < p.end;
+    const cls = done ? 'phase done' : active ? 'phase active open' : 'phase';
+    const badge = done ? 'done-b' : active ? 'active-b' : '';
+    const badgeText = done ? 'Done' : active ? 'Active' : 'Upcoming';
+    return `<div class="${cls}" id="planphase${i}">
+      <div class="phase-header" onclick="this.parentElement.classList.toggle('open')">
+        <div class="phase-num">0${i+1}</div>
+        <div class="phase-info">
+          <div class="phase-title">${p.title}</div>
+          <div class="phase-time">Hours ${p.start}\u2013${p.end}</div>
+        </div>
+        <div class="phase-badge ${badge}">${badgeText}</div>
+      </div>
+      <div class="phase-body">
+        <div class="phase-desc">${p.desc}</div>
+        <ul class="tips">${p.tips.map(t => `<li>${t}</li>`).join('')}</ul>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderEncouragements() {
+  document.getElementById('encourageContainer').innerHTML = ENCOURAGEMENTS.map(e => `
+    <div class="encourage-card ${e.highlight ? 'highlight' : ''}">
+      <div class="q-mark">"</div>
+      <div class="encourage-text">${e.text}</div>
+      <div class="encourage-tag">Read this: <span>${e.tag}</span></div>
+    </div>
+  `).join('');
+}
+
+function buildCups() {
+  const count = parseInt(localStorage.getItem(STORAGE.cups) || '0');
+  document.getElementById('cupCount').textContent = count;
+  const grid = document.getElementById('cupGrid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 10; i++) {
+    const cup = document.createElement('div');
+    cup.className = 'cup' + (i < count ? ' filled' : '');
+    cup.textContent = '\ud83d\udca7';
+    grid.appendChild(cup);
+  }
+}
+
+function addCup() {
+  let count = parseInt(localStorage.getItem(STORAGE.cups) || '0');
+  if (count < 10) count++;
+  localStorage.setItem(STORAGE.cups, count);
+  buildCups();
+}
+
+function resetCups() {
+  localStorage.setItem(STORAGE.cups, '0');
+  buildCups();
+}
+
+function buildChecklist() {
+  const saved = JSON.parse(localStorage.getItem(STORAGE.checks) || '{}');
+  const el = document.getElementById('checklist');
+  el.innerHTML = '';
+  CHECKLIST_ITEMS.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'check-item' + (saved[i] ? ' checked' : '');
+    div.innerHTML = `<div class="check-box">${saved[i] ? '\u2713' : ''}</div><div class="check-label">${item}</div>`;
+    div.onclick = () => {
+      const s = JSON.parse(localStorage.getItem(STORAGE.checks) || '{}');
+      s[i] = !s[i];
+      localStorage.setItem(STORAGE.checks, JSON.stringify(s));
+      div.classList.toggle('checked');
+      div.querySelector('.check-box').textContent = s[i] ? '\u2713' : '';
+    };
+    el.appendChild(div);
+  });
+}
+
+function resetChecks() {
+  localStorage.removeItem(STORAGE.checks);
+  buildChecklist();
+}
+
+const savedStart = localStorage.getItem(STORAGE.start);
+const savedDur = localStorage.getItem(STORAGE.duration);
+if (savedDur) {
+  selectedDuration = parseInt(savedDur);
+  document.querySelectorAll('.duration-btn').forEach(b => b.classList.remove('selected'));
+  const btns = document.querySelectorAll('.duration-btn');
+  const durMap = [16,24,36,48,60,72];
+  const idx = durMap.indexOf(selectedDuration);
+  if (idx >= 0) btns[idx].classList.add('selected');
+}
+
+if (savedStart) {
+  startTime = parseInt(savedStart);
+  document.getElementById('startBtn').style.display = 'none';
+  document.getElementById('breakBtn').style.display = 'inline-block';
+  document.getElementById('resetBtn').style.display = 'inline-block';
+  document.getElementById('duration-selector').style.opacity = '0.5';
+  document.getElementById('duration-selector').style.pointerEvents = 'none';
+  timerInterval = setInterval(updateTimer, 1000);
+  updateTimer();
+  updateFastMeta();
+}
+
+updateFastMeta();
+buildCups();
+buildChecklist();
+renderEncouragements();
+</script>
+</body>
+</html>
